@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SiagaWeb — Agen Siaga Banjir di Browser</title>
+<style>body{font-family:system-ui;margin:0;background:#0b1d2a;color:#eaf4fb}main{max-width:760px;margin:auto;padding:24px}h1{font-size:2rem}.card{background:#123044;border-radius:16px;padding:18px;margin:14px 0}label{display:block;margin:10px 0}input,select{width:100%;padding:10px;border-radius:8px;border:0}button{background:#ffb703;border:0;padding:12px 20px;border-radius:10px;font-weight:700;cursor:pointer}pre{white-space:pre-wrap}</style></head>
+<body><main>
+<h1>SiagaWeb</h1>
+<p>Jaringan agen siaga banjir yang berjalan <b>sepenuhnya di browser Anda</b> — tanpa akun, tanpa kunci API. Definisi agen terbuka: <a href="./agent-network.json" style="color:#8ecae6">agent-network.json</a> · <a href="./agent-manifest.json" style="color:#8ecae6">agent-manifest.json</a></p>
+<div class="card">
+<label>Lokasi (kecamatan/kota)<input id="loc" placeholder="mis. Bekasi Timur"></label>
+<label>Ketinggian air (cm)<input id="water" type="number" value="30"></label>
+<label>Jumlah orang di rumah<input id="head" type="number" value="4"></label>
+<label><input type="checkbox" id="rising" style="width:auto"> Air naik cepat</label>
+<label><input type="checkbox" id="vuln" style="width:auto"> Ada bayi/lansia/disabilitas</label>
+<label><input type="checkbox" id="child" style="width:auto"> Ada anak kecil</label>
+<button id="go">Jalankan agen</button>
+</div>
+<div class="card"><h2>Hasil</h2><pre id="out">Isi formulir lalu jalankan.</pre></div>
+<p style="opacity:.8">Dalam keadaan darurat hubungi 112 dan ikuti arahan BPBD/BNPB setempat. SiagaWeb tidak menggantikan peringatan resmi.</p>
+</main>
+<script type="module">
+import { runNetwork } from "./runtime.js";
+const net = await (await fetch("./agent-network.json")).json();
+document.getElementById("go").onclick = async () => {
+  const input = {
+    location: loc.value, waterCm: +water.value, headcount: +head.value,
+    risingFast: rising.checked, vulnerable: vuln.checked, children: child.checked,
+    condition: `air ±${water.value} cm${rising.checked ? ", naik cepat" : ""}`,
+    needs: vuln.checked ? "evakuasi prioritas" : "pantauan"
+  };
+  const r = await runNetwork(net, input);
+  out.textContent = `Jejak agen: ${r.trace.join(" → ")}\n\nTingkat: ${r.risk.level} (skor ${r.risk.score}/100)\n${r.risk.action}\n\nTas siaga:\n- ${r.checklist.join("\n- ")}\n\nPesan status siap kirim:\n${r.message}`;
+};
+</script></body></html>

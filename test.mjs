@@ -1,0 +1,15 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert";
+import { validateNetwork, runNetwork } from "./runtime.js";
+const net = JSON.parse(readFileSync(new URL("./agent-network.json", import.meta.url)));
+const manifest = JSON.parse(readFileSync(new URL("./agent-manifest.json", import.meta.url)));
+assert.deepEqual(validateNetwork(net), []);
+assert.equal(manifest.networks[0].front_agent, net.metadata.front_agent);
+const r = await runNetwork(net, { location: "Bekasi Timur", waterCm: 55, risingFast: true, vulnerable: true, children: true, headcount: 4, condition: "air 55 cm naik cepat", needs: "evakuasi" });
+assert.equal(r.risk.level, "DARURAT");
+assert.ok(r.checklist.some(i => i.includes("bayi")));
+assert.ok(r.message.includes("Bekasi Timur"));
+const low = await runNetwork(net, { waterCm: 5 });
+assert.equal(low.risk.level, "WASPADA");
+assert.ok(validateNetwork({ metadata: { front_agent: "x" }, tools: [] }).length > 0);
+console.log("ALL TESTS PASS", JSON.stringify(r.risk));
